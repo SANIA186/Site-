@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}History - PPE Compliance Auditor{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold text-dark-blue m-0">Inspection History</h2>
+        <div>
+            <a href="{{ url_for('download_csv') }}" class="btn btn-outline-dark-blue me-1"><i class="fa-solid fa-file-csv me-1"></i> CSV</a>
+            <a href="{{ url_for('download_excel') }}" class="btn btn-outline-success me-1"><i class="fa-solid fa-file-excel me-1"></i> Excel</a>
+            <a href="{{ url_for('download_pdf') }}" class="btn btn-outline-danger"><i class="fa-solid fa-file-pdf me-1"></i> PDF</a>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="ps-4 py-3">ID</th>
+                            <th class="py-3">Date & Time</th>
+                            <th class="py-3">Image</th>
+                            <th class="py-3 text-center">Workers</th>
+                            <th class="py-3 text-center">Compliance</th>
+                            <th class="py-3 text-end pe-4">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in inspections %}
+                        <tr>
+                            <td class="ps-4 fw-bold">#{{ row.id }}</td>
+                            <td>{{ row.timestamp }}</td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="me-2" style="width: 40px; height: 40px; overflow: hidden; border-radius: 4px;">
+                                        <img src="{{ row.result_image_path }}" alt="thumb" class="img-fluid" style="width: 100%; height: 100%; object-fit: cover;">
+                                    </div>
+                                    <span class="text-truncate d-inline-block" style="max-width: 150px;">{{ row.image_name }}</span>
+                                </div>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-light text-dark border">{{ row.total_persons }}</span>
+                            </td>
+                            <td class="text-center">
+                                {% set comp = row.compliance_percentage %}
+                                <div class="d-flex align-items-center justify-content-center">
+                                    <div class="progress flex-grow-1" style="height: 6px; max-width: 100px;">
+                                        <div class="progress-bar {% if comp >= 80 %}bg-success{% elif comp >= 50 %}bg-warning{% else %}bg-danger{% endif %}" role="progressbar" style="width: {{ comp }}%;" aria-valuenow="{{ comp }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                    </div>
+                                    <span class="ms-2 fw-bold {% if comp >= 80 %}text-success{% elif comp >= 50 %}text-warning{% else %}text-danger{% endif %}" style="font-size: 0.9rem;">{{ comp }}%</span>
+                                </div>
+                            </td>
+                            <td class="text-end pe-4">
+                                <a href="{{ url_for('download_pdf', id=row.id) }}" class="btn btn-sm btn-outline-secondary" title="Download PDF"><i class="fa-solid fa-download"></i></a>
+                                
+                                <form action="{{ url_for('delete', id=row.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this record?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete"><i class="fa-solid fa-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center py-5 text-muted">
+                                <i class="fa-solid fa-folder-open fs-2 mb-3"></i>
+                                <h5>No inspections found</h5>
+                                <p>Upload an image to run your first inspection.</p>
+                                <a href="{{ url_for('upload') }}" class="btn btn-orange mt-2">New Inspection</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

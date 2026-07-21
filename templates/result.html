@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Result - PPE Compliance Auditor{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-dark-blue m-0">Detection Results</h2>
+            <p class="text-muted mb-0">Inspection ID: #{{ inspection_id }} | Image: {{ filename }} | Inference Time: {{ inference_time_ms }}ms | Required PPE: Hardhat (35%) · Safety Vest (35%) · Mask (30%)</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-2 mt-md-0">
+            <a href="{{ url_for('download_pdf', id=inspection_id) }}" class="btn btn-outline-dark-blue">
+                <i class="fa-solid fa-file-pdf"></i> Download PDF
+            </a>
+            <a href="{{ url_for('upload') }}" class="btn btn-orange">
+                <i class="fa-solid fa-camera"></i> New Scan
+            </a>
+        </div>
+    </div>
+
+    {% if quality_warnings %}
+    <div class="alert alert-warning mb-4">
+        <strong><i class="fa-solid fa-triangle-exclamation"></i> Image Quality Warnings:</strong>
+        <ul class="mb-0 mt-1">
+            {% for warning in quality_warnings %}
+            <li>{{ warning }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    <div class="alert alert-info mb-4 small py-2">
+        <i class="fa-solid fa-circle-info me-1"></i>
+        <strong>Model Capability Note:</strong> Safety Glasses are <strong>not supported</strong> by the current model (<code>best.pt</code>).
+        Required PPE: <strong>Hardhat</strong>, <strong>Safety Vest</strong>, <strong>Mask</strong> only.
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card bg-white border-0 shadow-sm h-100">
+                <div class="card-body text-center">
+                    <h6 class="text-muted">Total Persons</h6>
+                    <h2 class="fw-bold text-dark-blue m-0">{{ total_persons }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card bg-white border-0 shadow-sm h-100 border-bottom border-success border-4">
+                <div class="card-body text-center">
+                    <h6 class="text-muted">Compliant</h6>
+                    <h2 class="fw-bold text-success m-0">{{ compliant }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card bg-white border-0 shadow-sm h-100 border-bottom border-danger border-4">
+                <div class="card-body text-center">
+                    <h6 class="text-muted">Non-Compliant</h6>
+                    <h2 class="fw-bold text-danger m-0">{{ non_compliant }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card bg-white border-0 shadow-sm h-100">
+                <div class="card-body text-center">
+                    <h6 class="text-muted">Avg Safety Score</h6>
+                    <h2 class="fw-bold {% if average_safety_score >= 90 %}text-success{% elif average_safety_score >= 70 %}text-warning{% else %}text-danger{% endif %} m-0">
+                        {{ average_safety_score }}
+                    </h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-white border-0 shadow-sm h-100">
+                <div class="card-body text-center">
+                    <h6 class="text-muted">Compliance %</h6>
+                    <h2 class="fw-bold {% if compliance_percentage >= 80 %}text-success{% elif compliance_percentage >= 50 %}text-warning{% else %}text-danger{% endif %} m-0">
+                        {{ compliance_percentage }}%
+                    </h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Result Area -->
+    <div class="row g-4">
+        <!-- Image display -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm overflow-hidden rounded-4">
+                <div class="card-header bg-dark-blue text-white py-3 border-0">
+                    <h5 class="m-0"><i class="fa-solid fa-image me-2"></i> Annotated Image</h5>
+                </div>
+                <div class="card-body p-0 text-center bg-light">
+                    <img src="{{ url_for('serve_output', filename=output_filename) }}" alt="Result Image" class="img-fluid w-100" style="max-height: 700px; object-fit: contain;">
+                </div>
+            </div>
+        </div>
+        
+        <!-- Detailed Breakdown -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white py-3">
+                    <h5 class="fw-bold text-dark-blue m-0">Worker Details</h5>
+                </div>
+                <div class="card-body p-0 overflow-auto" style="max-height: 700px;">
+                    <ul class="list-group list-group-flush">
+                        {% for person in results %}
+                        <li class="list-group-item p-4">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="fw-bold m-0">Worker #{{ person.worker_id }}</h6>
+                                {% if person.is_compliant %}
+                                <span class="badge bg-success">Compliant</span>
+                                {% elif person.ambiguous %}
+                                <span class="badge bg-warning text-dark">Manual Review</span>
+                                {% else %}
+                                <span class="badge bg-danger">Non-Compliant</span>
+                                {% endif %}
+                            </div>
+
+                            <div class="mb-2 small">
+                                <strong>Safety Score:</strong>
+                                <span class="fw-bold {% if person.safety_score >= 90 %}text-success{% elif person.safety_score >= 70 %}text-warning{% else %}text-danger{% endif %}">
+                                    {{ person.safety_score }}/100
+                                </span>
+                                &nbsp;|&nbsp;
+                                <strong>Risk:</strong>
+                                <span class="fw-bold {% if person.risk_level == 'LOW' %}text-success{% elif person.risk_level == 'MEDIUM' %}text-warning{% else %}text-danger{% endif %}">
+                                    {{ person.risk_level }}
+                                </span>
+                            </div>
+
+                            <table class="table table-sm small mb-2">
+                                <thead><tr><th>PPE</th><th>Status</th><th>Conf</th></tr></thead>
+                                <tbody>
+                                {% for ppe, data in person.ppe_status.items() %}
+                                <tr>
+                                    <td>{{ ppe }}</td>
+                                    <td>
+                                        {% if data.status == 'PASS' %}
+                                        <span class="badge bg-success"><i class="fa-solid fa-check"></i> PASS</span>
+                                        {% elif data.status == 'FAIL' %}
+                                        <span class="badge bg-danger"><i class="fa-solid fa-xmark"></i> FAIL</span>
+                                        {% elif data.status == 'AMBIGUOUS' %}
+                                        <span class="badge bg-warning text-dark"><i class="fa-solid fa-question"></i> AMBIGUOUS</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary"><i class="fa-solid fa-circle-minus"></i> NOT DETECTED</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-muted">{{ "%.0f"|format(data.confidence * 100) }}%</td>
+                                </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+
+                            {% if person.missing %}
+                            <div class="alert alert-danger p-2 m-0 mt-1 small">
+                                <i class="fa-solid fa-triangle-exclamation me-1"></i> <strong>Failed PPE:</strong> {{ person.missing | join(', ') }}
+                            </div>
+                            {% endif %}
+                            {% if person.ambiguous %}
+                            <div class="alert alert-warning p-2 m-0 mt-1 small">
+                                <i class="fa-solid fa-circle-exclamation me-1"></i> <strong>Manual Review:</strong> {{ person.ambiguous | join(', ') }} association ambiguous
+                            </div>
+                            {% endif %}
+                            {% if not person.is_compliant and not person.missing and not person.ambiguous %}
+                            <div class="alert alert-info p-2 m-0 mt-1 small">
+                                <i class="fa-solid fa-eye me-1"></i> Some PPE not reliably detected — manual review recommended
+                            </div>
+                            {% endif %}
+                        </li>
+                        {% endfor %}
+                        
+                        {% if not results %}
+                        <li class="list-group-item p-4 text-center text-muted">
+                            <p>No persons detected in this image.</p>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

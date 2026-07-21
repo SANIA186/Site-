@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block title %}Upload - PPE Compliance Auditor{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center g-4">
+        <!-- Image Inspection -->
+        <div class="col-md-8 col-lg-5">
+            <div class="card shadow-lg border-0 rounded-4 h-100">
+                <div class="card-body p-5">
+                    <div class="text-center mb-4">
+                        <div class="icon-circle bg-light-blue text-dark-blue mx-auto mb-3" style="width: 80px; height: 80px; font-size: 2rem;">
+                            <i class="fa-solid fa-camera mt-3"></i>
+                        </div>
+                        <h3 class="fw-bold text-dark-blue">Image Inspection</h3>
+                        <p class="text-muted">Upload an image to check PPE compliance.</p>
+                    </div>
+
+                    <form action="{{ url_for('upload') }}" method="POST" enctype="multipart/form-data" id="uploadForm">
+                        
+                        <div class="upload-zone text-center p-4 rounded-4 mb-4" id="dropZone">
+                            <input type="file" name="file" id="fileInput" class="d-none" accept=".jpg,.jpeg,.png" required>
+                            
+                            <div id="previewContainer" class="d-none mb-3">
+                                <img id="imagePreview" src="" alt="Preview" class="img-fluid rounded shadow-sm" style="max-height:200px;">
+                            </div>
+
+                            <div id="uploadPrompt">
+                                <i class="fa-solid fa-images text-muted fs-1 mb-3"></i>
+                                <h5>Drag &amp; drop image here</h5>
+                                <p class="text-muted small mb-0">or</p>
+                                <button type="button" class="btn btn-outline-dark-blue mt-2" onclick="document.getElementById('fileInput').click()">Browse Files</button>
+                            </div>
+                            
+                            <p class="text-muted small mt-3 mb-0" id="fileNameDisplay">Supports: JPG, JPEG, PNG</p>
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-orange btn-lg fw-bold" id="submitBtn" disabled>
+                                <span id="btnText">Run Image Inspection</span>
+                                <span class="spinner-border spinner-border-sm d-none ms-2" id="btnSpinner" role="status" aria-hidden="true"></span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Video Inspection -->
+        <div class="col-md-8 col-lg-5">
+            <div class="card shadow-lg border-0 rounded-4 h-100">
+                <div class="card-body p-5">
+                    <div class="text-center mb-4">
+                        <div class="icon-circle bg-light-blue text-dark-blue mx-auto mb-3" style="width: 80px; height: 80px; font-size: 2rem;">
+                            <i class="fa-solid fa-video mt-3"></i>
+                        </div>
+                        <h3 class="fw-bold text-dark-blue">Video Inspection</h3>
+                        <p class="text-muted">Upload a video for tracking-based PPE analysis.</p>
+                    </div>
+
+                    <form action="{{ url_for('upload_video') }}" method="POST" enctype="multipart/form-data" id="videoUploadForm">
+                        
+                        <div class="upload-zone text-center p-4 rounded-4 mb-4" id="videoDropZone">
+                            <input type="file" name="file" id="videoInput" class="d-none" accept=".mp4,.avi,.mov,.mkv,.webm" required>
+                            
+                            <div id="videoPrompt">
+                                <i class="fa-solid fa-film text-muted fs-1 mb-3"></i>
+                                <h5>Drag &amp; drop video here</h5>
+                                <p class="text-muted small mb-0">or</p>
+                                <button type="button" class="btn btn-outline-dark-blue mt-2" onclick="document.getElementById('videoInput').click()">Browse Files</button>
+                            </div>
+                            
+                            <p class="text-muted small mt-3 mb-0" id="videoNameDisplay">Supports: MP4, AVI, MOV, MKV, WEBM</p>
+                        </div>
+
+                        <div class="alert alert-info p-2 mb-3 small">
+                            <i class="fa-solid fa-circle-info me-1"></i>
+                            Video processing uses YOLO tracking for stable worker IDs and temporal consistency.
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-orange btn-lg fw-bold" id="videoSubmitBtn" disabled>
+                                <span id="videoBtnText">Run Video Inspection</span>
+                                <span class="spinner-border spinner-border-sm d-none ms-2" id="videoBtnSpinner" role="status" aria-hidden="true"></span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // ---- Image Upload ----
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const previewContainer = document.getElementById('previewContainer');
+        const imagePreview = document.getElementById('imagePreview');
+        const uploadPrompt = document.getElementById('uploadPrompt');
+        const fileNameDisplay = document.getElementById('fileNameDisplay');
+        const submitBtn = document.getElementById('submitBtn');
+        const uploadForm = document.getElementById('uploadForm');
+        const btnText = document.getElementById('btnText');
+        const btnSpinner = document.getElementById('btnSpinner');
+
+        fileInput.addEventListener('change', function(e) {
+            handleImageFiles(this.files);
+        });
+
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evt => {
+            dropZone.addEventListener(evt, e => { e.preventDefault(); e.stopPropagation(); }, false);
+        });
+        ['dragenter', 'dragover'].forEach(evt => dropZone.addEventListener(evt, () => dropZone.classList.add('dragover')));
+        ['dragleave', 'drop'].forEach(evt => dropZone.addEventListener(evt, () => dropZone.classList.remove('dragover')));
+        dropZone.addEventListener('drop', function(e) {
+            fileInput.files = e.dataTransfer.files;
+            handleImageFiles(e.dataTransfer.files);
+        });
+
+        function handleImageFiles(files) {
+            if (files.length > 0) {
+                const file = files[0];
+                fileNameDisplay.textContent = file.name;
+                submitBtn.disabled = false;
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    imagePreview.src = e.target.result;
+                    previewContainer.classList.remove('d-none');
+                    uploadPrompt.classList.add('d-none');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        uploadForm.addEventListener('submit', function() {
+            submitBtn.disabled = true;
+            btnText.textContent = "Processing...";
+            btnSpinner.classList.remove('d-none');
+        });
+
+        // ---- Video Upload ----
+        const videoDropZone = document.getElementById('videoDropZone');
+        const videoInput = document.getElementById('videoInput');
+        const videoNameDisplay = document.getElementById('videoNameDisplay');
+        const videoSubmitBtn = document.getElementById('videoSubmitBtn');
+        const videoUploadForm = document.getElementById('videoUploadForm');
+        const videoBtnText = document.getElementById('videoBtnText');
+        const videoBtnSpinner = document.getElementById('videoBtnSpinner');
+        const videoPrompt = document.getElementById('videoPrompt');
+
+        videoInput.addEventListener('change', function(e) {
+            handleVideoFiles(this.files);
+        });
+
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evt => {
+            videoDropZone.addEventListener(evt, e => { e.preventDefault(); e.stopPropagation(); }, false);
+        });
+        ['dragenter', 'dragover'].forEach(evt => videoDropZone.addEventListener(evt, () => videoDropZone.classList.add('dragover')));
+        ['dragleave', 'drop'].forEach(evt => videoDropZone.addEventListener(evt, () => videoDropZone.classList.remove('dragover')));
+        videoDropZone.addEventListener('drop', function(e) {
+            videoInput.files = e.dataTransfer.files;
+            handleVideoFiles(e.dataTransfer.files);
+        });
+
+        function handleVideoFiles(files) {
+            if (files.length > 0) {
+                const file = files[0];
+                videoNameDisplay.textContent = file.name + ' (' + (file.size / 1024 / 1024).toFixed(1) + ' MB)';
+                videoSubmitBtn.disabled = false;
+                videoPrompt.innerHTML = '<i class="fa-solid fa-circle-check text-success fs-1 mb-2"></i><br><strong>' + file.name + '</strong>';
+            }
+        }
+
+        videoUploadForm.addEventListener('submit', function() {
+            videoSubmitBtn.disabled = true;
+            videoBtnText.textContent = "Processing Video... This may take a while.";
+            videoBtnSpinner.classList.remove('d-none');
+        });
+    });
+</script>
+{% endblock %}

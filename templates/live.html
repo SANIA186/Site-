@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Live Stream - PPE Compliance Auditor{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-dark-blue m-0">Live Camera Stream</h2>
+            <p class="text-muted mb-0">RTSP / Webcam feed with real-time YOLO tracking and compliance detection.</p>
+        </div>
+        <div>
+            <a href="{{ url_for('upload') }}" class="btn btn-outline-dark-blue">
+                <i class="fa-solid fa-camera"></i> Switch to Image Upload
+            </a>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="card-header bg-dark-blue text-white py-3 border-0 d-flex justify-content-between align-items-center">
+                    <h5 class="m-0"><i class="fa-solid fa-video me-2"></i> Live Feed</h5>
+                    <span class="badge bg-danger pulse-animation"><i class="fa-solid fa-circle text-white me-1" style="font-size: 8px;"></i> LIVE</span>
+                </div>
+                <div class="card-body p-0 text-center bg-dark" style="min-height: 480px;">
+                    <img src="{{ url_for('video_feed') }}" alt="Live Video Feed" class="img-fluid w-100" style="object-fit: contain;">
+                </div>
+                <div class="card-footer bg-white text-muted small py-3">
+                    <i class="fa-solid fa-circle-info me-1"></i> Webhooks will trigger automatically if non-compliant workers or critical risks are detected in the stream.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.pulse-animation {
+    animation: pulse 2s infinite;
+}
+@keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.5; }
+    100% { opacity: 1; }
+}
+</style>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="hero-section text-center text-white py-5 mb-5 position-relative overflow-hidden">
+    <div class="container position-relative z-index-1">
+        <h1 class="display-4 fw-bold mb-3 animate-fade-up">Automate PPE Compliance</h1>
+        <p class="lead mb-4 animate-fade-up delay-1">AI-powered object detection for industrial safety. Detect hard hats, safety vests, and safety glasses in real-time.</p>
+        <div class="d-flex justify-content-center gap-3 animate-fade-up delay-2">
+            <a href="{{ url_for('upload') }}" class="btn btn-orange btn-lg px-4 py-2 fw-semibold">Start Inspection <i class="fa-solid fa-arrow-right ms-2"></i></a>
+            <a href="{{ url_for('dashboard') }}" class="btn btn-outline-light btn-lg px-4 py-2 fw-semibold">View Dashboard</a>
+        </div>
+    </div>
+    <div class="hero-bg-overlay"></div>
+</div>
+
+<div class="container pb-5">
+    <!-- Features -->
+    <div class="row g-4 mb-5 text-center">
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-sm feature-card p-4">
+                <div class="card-body">
+                    <div class="icon-circle bg-light-orange text-orange mx-auto mb-3">
+                        <i class="fa-solid fa-bolt fs-4"></i>
+                    </div>
+                    <h5 class="card-title fw-bold">Real-Time Detection</h5>
+                    <p class="card-text text-muted">Powered by YOLOv8, our engine detects multiple safety gear components simultaneously with high accuracy.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-sm feature-card p-4">
+                <div class="card-body">
+                    <div class="icon-circle bg-light-orange text-orange mx-auto mb-3">
+                        <i class="fa-solid fa-chart-line fs-4"></i>
+                    </div>
+                    <h5 class="card-title fw-bold">Actionable Analytics</h5>
+                    <p class="card-text text-muted">Track compliance rates over time and view detailed statistics to improve site safety protocols.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-sm feature-card p-4">
+                <div class="card-body">
+                    <div class="icon-circle bg-light-orange text-orange mx-auto mb-3">
+                        <i class="fa-solid fa-file-pdf fs-4"></i>
+                    </div>
+                    <h5 class="card-title fw-bold">Export Reports</h5>
+                    <p class="card-text text-muted">Easily generate and download PDF or CSV inspection reports for audit and administrative purposes.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- How it works -->
+    <div class="row align-items-center mt-5 mb-5 p-4 rounded-4 bg-light">
+        <div class="col-lg-6 mb-4 mb-lg-0">
+            <h2 class="fw-bold text-dark-blue mb-4">How it works</h2>
+            <ul class="list-unstyled">
+                <li class="d-flex align-items-start mb-3">
+                    <span class="badge bg-orange rounded-circle p-2 me-3 mt-1"><i class="fa-solid fa-1"></i></span>
+                    <div>
+                        <h6 class="fw-bold mb-1">Upload Image</h6>
+                        <p class="text-muted small">Upload an image from a factory, construction site, or warehouse.</p>
+                    </div>
+                </li>
+                <li class="d-flex align-items-start mb-3">
+                    <span class="badge bg-orange rounded-circle p-2 me-3 mt-1"><i class="fa-solid fa-2"></i></span>
+                    <div>
+                        <h6 class="fw-bold mb-1">AI Processing</h6>
+                        <p class="text-muted small">The YOLOv8 deep learning model scans for persons, hard hats, vests, and glasses.</p>
+                    </div>
+                </li>
+                <li class="d-flex align-items-start">
+                    <span class="badge bg-orange rounded-circle p-2 me-3 mt-1"><i class="fa-solid fa-3"></i></span>
+                    <div>
+                        <h6 class="fw-bold mb-1">Review Compliance</h6>
+                        <p class="text-muted small">Instantly see who is compliant (Green Box) and who is missing gear (Red Box).</p>
+                    </div>
+                </li>
+            </ul>
+        </div>
+        <div class="col-lg-6 text-center">
+            <!-- Placeholder for a demo image or illustration -->
+            <div class="p-4 bg-white rounded shadow-sm border border-light">
+                <i class="fa-solid fa-camera-retro text-muted" style="font-size: 5rem; opacity: 0.2;"></i>
+                <h5 class="text-muted mt-3">YOLOv8 Inference Pipeline</h5>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

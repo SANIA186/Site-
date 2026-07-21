@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block title %}Video Inspection Result - PPE Compliance Auditor{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-dark-blue m-0">Video Inspection Results</h2>
+            <p class="text-muted mb-0">
+                Inspection ID: #{{ inspection_id }} | File: {{ filename }} |
+                Frames: {{ processed_frames }}/{{ total_frames }} |
+                Processing Time: {{ "%.1f"|format(processing_time_ms / 1000) }}s
+            </p>
+        </div>
+        <div>
+            <a href="{{ url_for('upload') }}" class="btn btn-orange">
+                <i class="fa-solid fa-camera"></i> New Inspection
+            </a>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-2">
+            <div class="card bg-white border-0 shadow-sm h-100">
+                <div class="card-body text-center">
+                    <h6 class="text-muted">Tracked Workers</h6>
+                    <h2 class="fw-bold text-dark-blue m-0">{{ total_workers }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card bg-white border-0 shadow-sm h-100 border-bottom border-success border-4">
+                <div class="card-body text-center">
+                    <h6 class="text-muted">Compliant</h6>
+                    <h2 class="fw-bold text-success m-0">{{ compliant }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card bg-white border-0 shadow-sm h-100 border-bottom border-danger border-4">
+                <div class="card-body text-center">
+                    <h6 class="text-muted">Non-Compliant</h6>
+                    <h2 class="fw-bold text-danger m-0">{{ non_compliant }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-white border-0 shadow-sm h-100">
+                <div class="card-body text-center">
+                    <h6 class="text-muted">Avg Safety Score</h6>
+                    <h2 class="fw-bold {% if average_safety_score >= 90 %}text-success{% elif average_safety_score >= 70 %}text-warning{% else %}text-danger{% endif %} m-0">
+                        {{ average_safety_score }}/100
+                    </h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-white border-0 shadow-sm h-100">
+                <div class="card-body text-center">
+                    <h6 class="text-muted">Compliance %</h6>
+                    <h2 class="fw-bold {% if compliance_percentage >= 80 %}text-success{% elif compliance_percentage >= 50 %}text-warning{% else %}text-danger{% endif %} m-0">
+                        {{ compliance_percentage }}%
+                    </h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Video + Worker Breakdown -->
+    <div class="row g-4">
+        <!-- Annotated Video -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm overflow-hidden rounded-4">
+                <div class="card-header bg-dark-blue text-white py-3 border-0">
+                    <h5 class="m-0"><i class="fa-solid fa-video me-2"></i> Annotated Output Video</h5>
+                </div>
+                <div class="card-body p-0 text-center bg-dark">
+                    <video controls class="w-100" style="max-height: 600px;" id="resultVideo">
+                        <source src="{{ url_for('serve_output', filename=output_filename) }}" type="video/mp4">
+                        Your browser does not support the HTML5 video tag.
+                    </video>
+                </div>
+                <div class="card-footer bg-white border-0 text-muted small">
+                    <i class="fa-solid fa-circle-info me-1"></i>
+                    Green = Compliant | Red = Non-Compliant | Orange = Requires Manual Review.
+                    Worker IDs are stable across frames via YOLO tracking. Statuses use temporal smoothing.
+                </div>
+            </div>
+        </div>
+
+        <!-- Worker Summaries -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white py-3">
+                    <h5 class="fw-bold text-dark-blue m-0">Worker Summaries</h5>
+                    <small class="text-muted">Aggregated across all frames</small>
+                </div>
+                <div class="card-body p-0 overflow-auto" style="max-height: 600px;">
+                    <ul class="list-group list-group-flush">
+                        {% for worker in worker_summaries %}
+                        <li class="list-group-item p-4">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="fw-bold m-0">Worker #{{ worker.worker_id }}</h6>
+                                {% if worker.is_compliant %}
+                                <span class="badge bg-success">Compliant</span>
+                                {% elif worker.ambiguous %}
+                                <span class="badge bg-warning text-dark">Review</span>
+                                {% else %}
+                                <span class="badge bg-danger">Non-Compliant</span>
+                                {% endif %}
+                            </div>
+
+                            <div class="mb-2 small">
+                                <strong>Safety Score:</strong>
+                                <span class="fw-bold {% if worker.safety_score >= 90 %}text-success{% elif worker.safety_score >= 70 %}text-warning{% else %}text-danger{% endif %}">
+                                    {{ worker.safety_score }}/100
+                                </span>
+                                &nbsp;|&nbsp;
+                                <strong>Risk:</strong>
+                                <span class="fw-bold {% if worker.risk_level == 'LOW' %}text-success{% elif worker.risk_level == 'MEDIUM' %}text-warning{% else %}text-danger{% endif %}">
+                                    {{ worker.risk_level }}
+                                </span>
+                            </div>
+
+                            <div class="d-flex gap-2 flex-wrap mb-2">
+                                {% for ppe, data in worker.ppe_status.items() %}
+                                    {% if data.status == 'PASS' %}
+                                    <span class="badge bg-success-subtle text-success border">
+                                        <i class="fa-solid fa-check"></i> {{ ppe }}
+                                    </span>
+                                    {% elif data.status == 'FAIL' %}
+                                    <span class="badge bg-danger-subtle text-danger border">
+                                        <i class="fa-solid fa-xmark"></i> {{ ppe }}
+                                    </span>
+                                    {% elif data.status == 'AMBIGUOUS' %}
+                                    <span class="badge bg-warning-subtle text-warning border">
+                                        <i class="fa-solid fa-question"></i> {{ ppe }}
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-secondary-subtle text-secondary border">
+                                        <i class="fa-solid fa-circle-minus"></i> {{ ppe }} (Not Detected)
+                                    </span>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+
+                            {% if worker.missing %}
+                            <div class="alert alert-danger p-2 m-0 mt-2 small">
+                                <i class="fa-solid fa-triangle-exclamation me-1"></i>
+                                Failed: {{ worker.missing | join(', ') }}
+                            </div>
+                            {% endif %}
+                            {% if worker.ambiguous %}
+                            <div class="alert alert-warning p-2 m-0 mt-2 small">
+                                <i class="fa-solid fa-circle-exclamation me-1"></i>
+                                Manual Review: {{ worker.ambiguous | join(', ') }} association ambiguous
+                            </div>
+                            {% endif %}
+                            {% if not worker.is_compliant and not worker.missing and not worker.ambiguous %}
+                            <div class="alert alert-info p-2 m-0 mt-2 small">
+                                <i class="fa-solid fa-eye me-1"></i>
+                                Some PPE not reliably detected — review recommended
+                            </div>
+                            {% endif %}
+                        </li>
+                        {% endfor %}
+
+                        {% if not worker_summaries %}
+                        <li class="list-group-item p-4 text-center text-muted">
+                            <p>No workers tracked in this video.</p>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
